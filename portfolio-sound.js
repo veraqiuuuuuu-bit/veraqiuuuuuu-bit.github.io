@@ -1,8 +1,7 @@
 (() => {
   const toggle = document.querySelector('#sound-toggle');
-  const clips = window.portfolioSoundClips;
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
-  if (!toggle || !clips || !AudioEngine) return;
+  if (!toggle || !AudioEngine) return;
 
   const palette = {
     chain: { level: 0.82, interval: 1.06 },
@@ -37,7 +36,8 @@
     // Resume as part of the button's user gesture so local and hosted playback are both opt-in.
     await context.resume();
     if (buffers.size) return;
-    const decoded = await Promise.allSettled(Object.entries(clips).map(async ([name, data]) => {
+    if (!window.portfolioSoundClips) await window.loadPortfolioScript('portfolio-sound-clips.js');
+    const decoded = await Promise.allSettled(Object.entries(window.portfolioSoundClips).map(async ([name, data]) => {
       const raw = atob(data.slice(data.indexOf(',') + 1));
       const bytes = Uint8Array.from(raw, (character) => character.charCodeAt(0));
       return [name, await context.decodeAudioData(bytes.buffer)];

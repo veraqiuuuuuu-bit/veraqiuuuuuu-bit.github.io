@@ -287,6 +287,10 @@
     }
 
     async function setup() {
+      const layers = [...scene.querySelectorAll('img')];
+      for (const layer of layers) {
+        if (layer.dataset.src) layer.src = layer.dataset.src;
+      }
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       const portraitProgram = programFor(gl, vertexSource, fragmentSource);
       const uniform = (name) => gl.getUniformLocation(portraitProgram, name);
@@ -323,7 +327,7 @@
         eyes,
         loadTexture(gl, 2, textures.flyaways),
         loadTexture(gl, 3, textures.chain),
-        ...Array.from(scene.querySelectorAll('img'), (layer) => layer.decode()),
+        ...layers.map((layer) => layer.decode()),
       ]);
 
       ready = true;

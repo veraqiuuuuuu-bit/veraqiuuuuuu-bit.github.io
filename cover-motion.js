@@ -9,8 +9,12 @@
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const noHover = matchMedia('(hover: none)');
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-  const scene = window.createCoverScene?.(cover, reduceMotion);
   const portraitButton = cover.querySelector('[data-cover-effect="portrait"]');
+  let scene = null;
+  let sceneLoading = false;
+  let sceneUnavailable = !window.WebGLRenderingContext;
+  let queuedPortrait = null;
+  let queuedPluck = null;
 
   // Coordinates follow the visible chain and portrait on the original cover.
   const tracks = [
@@ -85,8 +89,39 @@
     return isPortrait ? { portrait: point } : null;
   }
 
+  async function prepareScene() {
+    if (sceneLoading || scene || sceneUnavailable || reduceMotion.matches) return;
+    sceneLoading = true;
+    try {
+      if (!window.coverDepthTextures) await window.loadPortfolioScript('cover-depth-textures.js');
+      if (reduceMotion.matches) return;
+      scene = window.createCoverScene?.(cover, reduceMotion);
+      if (!(await scene?.ready)) {
+        sceneUnavailable = true;
+        portraitButton.hidden = true;
+        return;
+      }
+
+      setHover(hoveredPoint, hoveredPoint ? targetAt(hoveredPoint, false) : null);
+      if (queuedPortrait) activatePortrait(queuedPortrait);
+      if (queuedPluck !== null) scene.pluckChain(queuedPluck);
+      queuedPortrait = queuedPluck = null;
+      requestRender();
+    } catch {
+      sceneUnavailable = true;
+      portraitButton.hidden = true;
+    } finally {
+      sceneLoading = false;
+    }
+  }
+
   function activatePortrait(point) {
-    if (!scene?.animated) return;
+    if (sceneUnavailable || reduceMotion.matches) return;
+    if (!scene?.animated) {
+      queuedPortrait = point;
+      prepareScene();
+      return;
+    }
     clearTimeout(portraitTimer);
     scene.lookAt(point);
     portraitTimer = setTimeout(() => {
@@ -177,7 +212,12 @@
       distance: clamp(destination - origin.offset, -230, 230),
       start: performance.now(),
     };
-    scene?.pluckChain(chainLight(origin, 1, 1).x);
+    const pluck = chainLight(origin, 1, 1).x;
+    if (scene?.animated) scene.pluckChain(pluck);
+    else if (!reduceMotion.matches && !sceneUnavailable) {
+      queuedPluck = pluck;
+      prepareScene();
+    }
     window.portfolioSound?.cue('chain', 1, true);
 
     if (reduceMotion.matches) {
@@ -221,6 +261,7 @@
       return;
     }
     const point = coverPoint(event);
+    prepareScene();
     setHover(point, targetAt(point, false));
   });
   cover.addEventListener('pointerleave', () => setHover(null));
@@ -249,16 +290,17 @@
   reduceMotion.addEventListener('change', () => {
     clearTimeout(waveTimer);
     wave = null;
-    portraitButton.hidden = !scene?.animated;
+    queuedPortrait = queuedPluck = null;
+    portraitButton.hidden = sceneUnavailable || reduceMotion.matches;
     scene?.lookAt(hoveredPoint);
     requestRender();
   });
-  cover.querySelector('.cover-head-model').addEventListener('webglcontextlost', requestRender);
-  new ResizeObserver(resize).observe(cover);
-  cover.querySelector('[data-cover-effect="chain"]').hidden = false;
-  scene?.ready.then(() => {
-    portraitButton.hidden = !scene.animated;
+  cover.querySelector('.cover-head-model').addEventListener('webglcontextlost', () => {
+    sceneUnavailable = true;
     requestRender();
   });
+  new ResizeObserver(resize).observe(cover);
+  cover.querySelector('[data-cover-effect="chain"]').hidden = false;
+  portraitButton.hidden = sceneUnavailable || reduceMotion.matches;
   resize();
 })();
