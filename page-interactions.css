@@ -48,6 +48,10 @@
   contain: layout paint;
 }
 
+.cursor-light[data-touch] {
+  background: radial-gradient(circle, #fff5ff80 0%, #dbcbff55 10%, #b7deff2b 21%, #9edaff12 33%, transparent 54%);
+}
+
 .sound-toggle {
   position: fixed;
   right: max(14px, env(safe-area-inset-right));

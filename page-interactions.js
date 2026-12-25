@@ -55,18 +55,28 @@
     let retryAt = 0;
     let previousMove = null;
     let pending = null;
+    let handler = null;
+    let dragReleased = false;
+    const onBadge = (event) => {
+      const { x, y } = atPointer(section, event);
+      return x < 365 && y < 456;
+    };
 
-    async function begin(event) {
-      if (event.type === 'pointermove' && event.pointerType === 'touch') return;
-      if (event.type === 'focusin' && !event.target.closest('[data-folder]:focus-visible')) return;
-      if (event.type === 'click') {
-        if (!isTouchClick(event) || event.target.closest('a') || reduceMotion.matches) return;
-        const point = atPointer(section, event);
-        if (artwork === 'about' && (point.x >= 365 || point.y >= 456)) return;
+    async function receive(type, event) {
+      if (handler) {
+        handler[type]?.(event);
+        return;
       }
 
-      previousMove = event.type === 'pointermove' && pending?.type === 'pointermove' ? pending : null;
-      pending = event;
+      if (type === 'dragend') {
+        dragReleased = true;
+        return;
+      }
+      dragReleased = false;
+      if (type !== pending?.type) previousMove = null;
+      else if (type === 'dragmove') previousMove ??= pending;
+      else if (type === 'pointermove') previousMove = pending;
+      pending = { type, event };
       if (loading || performance.now() < retryAt) return;
       loading = true;
 
@@ -74,18 +84,30 @@
         if (!window.pageInteractionTextures?.[artwork]) {
           await window.loadPortfolioScript(`page-${artwork}-textures.js`);
         }
-        const handler = install(section, window.pageInteractionTextures[artwork]);
+        handler = install(section, window.pageInteractionTextures[artwork]) ?? {};
         listeners.abort();
         const box = section.getBoundingClientRect();
         if (box.bottom <= 0 || box.top >= innerHeight) return;
-        if (previousMove) handler?.pointermove(previousMove);
-        if (pending) handler?.[pending.type]?.(pending);
+        for (const input of [previousMove, pending]) {
+          if (input) handler[input.type]?.(input.event);
+        }
+        if (dragReleased) handler.dragend?.();
       } catch {
         retryAt = performance.now() + 2500;
       } finally {
         loading = false;
         previousMove = pending = null;
       }
+    }
+
+    function begin(event) {
+      if (event.type === 'pointermove' && event.pointerType === 'touch') return;
+      if (event.type === 'focusin' && !event.target.closest('[data-folder]:focus-visible')) return;
+      if (event.type === 'click') {
+        if (!isTouchClick(event) || event.target.closest('a') || reduceMotion.matches) return;
+        if (artwork === 'about' && !onBadge(event)) return;
+      }
+      receive(event.type, event);
     }
 
     function discardHover() {
@@ -102,6 +124,8 @@
         if (pending?.type === 'focusin') pending = null;
       }, options);
     }
+    window.watchPortfolioDrag?.(section, (event) => receive('dragmove', event),
+      () => receive('dragend'), artwork === 'about' ? onBadge : undefined);
   }
 
   function installBadge(section, art) {
@@ -118,6 +142,7 @@
     ribbon.width = Math.round((right - left + 2 * padding) * 2);
     ribbon.height = Math.round((bottom - top + 9) * 2);
     const stars = picture(stage, art.stars, 'about-stars');
+    const [starLeft, starTop, starRight, starBottom] = art.stars.bounds;
     const [badgeLeft, badgeTop, badgeRight, badgeBottom] = art.badge.bounds;
     badge.style.transformOrigin = `${((194 - badgeLeft) / (badgeRight - badgeLeft)) * 100}% ${((25 - badgeTop) / (badgeBottom - badgeTop)) * 100}%`;
 
@@ -126,6 +151,8 @@
     let previous = null;
     let starTarget = 0;
     let starGlow = 0;
+    let starTap = false;
+    let starTimer = 0;
     let frame = 0;
     let lastTime = 0;
     let ready = false;
@@ -150,6 +177,11 @@
 
     function draw(time) {
       frame = 0;
+      if (starTap) {
+        starTap = false;
+        clearTimeout(starTimer);
+        starTimer = setTimeout(leave, 650);
+      }
       const seconds = lastTime ? Math.min(0.045, (time - lastTime) / 1000) : 0.016;
       const reduced = reduceMotion.matches;
       if (reduced) {
@@ -181,9 +213,15 @@
       if (moving) schedule();
     }
 
-    function breeze(point) {
+    function starInfluence(point) {
       const starDistance = Math.hypot((point.x - 62) / 115, (point.y - 267) / 103);
-      starTarget = (1 - clamp(starDistance, 0, 1)) ** 0.8;
+      return (1 - clamp(starDistance, 0, 1)) ** 0.8;
+    }
+
+    function breeze(point) {
+      clearTimeout(starTimer);
+      starTap = false;
+      starTarget = starInfluence(point);
       const stamp = performance.now();
       if (previous && !reduceMotion.matches) {
         const recent = stamp - previous.stamp < 145 ? 1 : 0.37;
@@ -200,6 +238,8 @@
     }
 
     function leave() {
+      clearTimeout(starTimer);
+      starTap = false;
       previous = null;
       starTarget = 0;
       schedule();
@@ -209,20 +249,30 @@
       if (event.pointerType !== 'touch') breeze(atPointer(section, event));
     }
 
+    function dragmove(event) {
+      breeze(atPointer(section, event));
+    }
+
     function click(event) {
       if (!isTouchClick(event) || reduceMotion.matches) return;
       const point = atPointer(section, event);
       if (point.x < 365 && point.y < 456) {
-        card.kick(point.x < 200 ? -44 : 44, 16);
-        ribbonBend.kick(point.x < 200 ? -25 : 25, 0);
-        window.portfolioSound?.cue('badge', 0.72);
+        const touchesStars = point.x >= starLeft - 8 && point.x <= starRight + 8 &&
+          point.y >= starTop - 8 && point.y <= starBottom + 8;
+        if (touchesStars) {
+          starTarget = Math.max(0.76, starInfluence(point));
+          starTap = true;
+        } else {
+          card.kick(point.x < 200 ? -44 : 44, 16);
+          ribbonBend.kick(point.x < 200 ? -25 : 25, 0);
+          window.portfolioSound?.cue('badge', 0.72);
+        }
         schedule();
       }
     }
 
     section.addEventListener('pointermove', pointermove);
-    section.addEventListener('pointerleave', leave);
-    section.addEventListener('pointercancel', leave);
+    section.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') leave(); });
     section.addEventListener('click', click);
     reduceMotion.addEventListener('change', schedule);
     new ResizeObserver(schedule).observe(section);
@@ -230,7 +280,7 @@
       ready = true;
       schedule();
     }).catch(() => stage.removeAttribute('data-active'));
-    return { pointermove, click };
+    return { pointermove, click, dragmove, dragend: leave };
   }
 
   function installWatchingEyes(section, art) {
@@ -298,8 +348,8 @@
 
       const elevated = hovered ?? focused;
       for (const [name, folder] of folders) folder.toggleAttribute('data-lifted', name === elevated);
-      const show = Boolean((renderer && !reduced && (point || moving)) || (folders.size && (aim || elevated)));
-      if (tapPending && renderer && point) {
+      const show = Boolean((renderer && !reduced && (point || moving)) || (folders.size && elevated));
+      if (tapPending && (renderer || attempted) && point) {
         tapPending = false;
         hold = setTimeout(leave, 1120);
       }
@@ -332,18 +382,28 @@
       schedule();
     }
 
-    function click(event) {
-      if (!isTouchClick(event) || event.target.closest('a') || reduceMotion.matches) return;
+    function dragmove(event) {
       clearTimeout(hold);
-      tapPending = true;
+      tapPending = false;
       aim = atPointer(section, event);
       prepare();
       schedule();
     }
 
+    function dragend() {
+      if (!aim) return;
+      tapPending = true;
+      schedule();
+    }
+
+    function click(event) {
+      if (!isTouchClick(event) || event.target.closest('a') || reduceMotion.matches) return;
+      dragmove(event);
+      dragend();
+    }
+
     section.addEventListener('pointermove', pointermove);
-    section.addEventListener('pointerleave', leave);
-    section.addEventListener('pointercancel', leave);
+    section.addEventListener('pointerleave', (event) => { if (event.pointerType !== 'touch') leave(); });
     section.addEventListener('focusin', focusin);
     section.addEventListener('focusout', (event) => {
       focused = event.relatedTarget?.closest('[data-folder]')?.dataset.folder ?? null;
@@ -366,7 +426,7 @@
       baseReady = true;
       schedule();
     }).catch(() => stage.removeAttribute('data-active'));
-    return { pointermove, click, focusin };
+    return { pointermove, click, focusin, dragmove, dragend };
   }
 
   function installCursorLight() {
@@ -397,10 +457,11 @@
       if (shine > 0.005) frame = requestAnimationFrame(draw);
     }
 
-    document.addEventListener('pointermove', (event) => {
-      if (event.pointerType !== 'mouse' || reduceMotion.matches || event.target.closest('#sound-toggle')) return;
+    function illuminate(event, touch = false) {
+      if (reduceMotion.matches || event.target.closest('#sound-toggle')) return;
       const now = performance.now();
-      if (now - lastMove > 190) {
+      const changedInput = touch !== halo.hasAttribute('data-touch');
+      if (changedInput || now - lastMove > 190) {
         travel = 0;
         playedStroke = false;
       } else if (aim && !playedStroke) {
@@ -411,12 +472,22 @@
         }
       }
       aim = { x: event.clientX, y: event.clientY };
-      if (now - lastMove > 470) {
+      if (changedInput || now - lastMove > 470 || event.type === 'click') {
         x = aim.x;
         y = aim.y;
       }
+      halo.toggleAttribute('data-touch', touch);
       lastMove = now;
       if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    window.showPortfolioTouchLight = (event) => illuminate(event, true);
+    document.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'mouse') illuminate(event);
+    }, { passive: true });
+    document.addEventListener('click', (event) => {
+      if (event.detail && isTouchClick(event) && !event.target.closest('a') &&
+          event.target.closest('#cover, #about, #contents, #thanks')) illuminate(event, true);
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', () => { lastMove = performance.now() - 240; });
   }

@@ -10,6 +10,7 @@
   const noHover = matchMedia('(hover: none)');
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const portraitButton = cover.querySelector('[data-cover-effect="portrait"]');
+  const touchHint = cover.querySelector('[data-cover-effect="demo"]');
   let scene = null;
   let sceneLoading = false;
   let sceneUnavailable = !window.WebGLRenderingContext;
@@ -92,6 +93,7 @@
   async function prepareScene() {
     if (sceneLoading || scene || sceneUnavailable || reduceMotion.matches) return;
     sceneLoading = true;
+    if (touchHint) touchHint.textContent = '动效载入中';
     try {
       if (!window.coverDepthTextures) await window.loadPortfolioScript('cover-depth-textures.js');
       if (reduceMotion.matches) return;
@@ -102,23 +104,26 @@
         return;
       }
 
-      setHover(hoveredPoint, hoveredPoint ? targetAt(hoveredPoint, false) : null);
-      if (queuedPortrait) activatePortrait(queuedPortrait);
-      if (queuedPluck !== null) scene.pluckChain(queuedPluck);
+      const box = cover.getBoundingClientRect();
+      if (box.bottom > 0 && box.top < innerHeight) {
+        setHover(hoveredPoint, hoveredPoint ? targetAt(hoveredPoint, noHover.matches) : null);
+        if (queuedPortrait) activatePortrait(queuedPortrait.point, queuedPortrait.duration);
+        if (queuedPluck !== null) scene.pluckChain(queuedPluck);
+      }
       queuedPortrait = queuedPluck = null;
       requestRender();
     } catch {
-      sceneUnavailable = true;
-      portraitButton.hidden = true;
+      scene = null;
     } finally {
       sceneLoading = false;
+      if (touchHint) touchHint.textContent = '轻点互动';
     }
   }
 
-  function activatePortrait(point) {
+  function activatePortrait(point, duration = 1350) {
     if (sceneUnavailable || reduceMotion.matches) return;
     if (!scene?.animated) {
-      queuedPortrait = point;
+      queuedPortrait = { point, duration };
       prepareScene();
       return;
     }
@@ -127,7 +132,7 @@
     portraitTimer = setTimeout(() => {
       portraitTimer = 0;
       scene.lookAt(hoveredPoint);
-    }, 1350);
+    }, duration);
   }
 
   function chainLight({ track, offset }, amount, radius) {
@@ -264,15 +269,33 @@
     prepareScene();
     setHover(point, targetAt(point, false));
   });
-  cover.addEventListener('pointerleave', () => setHover(null));
-  cover.addEventListener('pointercancel', () => setHover(null));
+  function leaveHover(event) {
+    if (event.pointerType !== 'touch') setHover(null);
+  }
+  cover.addEventListener('pointerleave', leaveHover);
+  cover.addEventListener('pointercancel', leaveHover);
+
+  window.watchPortfolioDrag?.(cover, (event) => {
+    clearTimeout(portraitTimer);
+    portraitTimer = 0;
+    const point = coverPoint(event);
+    const target = targetAt(point, true);
+    if (!scene?.animated && target?.chain) queuedPluck = chainLight(target.chain, 1, 1).x;
+    prepareScene();
+    setHover(point, target);
+  }, () => {
+    if (hoveredPoint) activatePortrait(hoveredPoint, 760);
+    setHover(null);
+  });
 
   cover.addEventListener('click', (event) => {
     if (event.target.closest('a')) return;
     const control = event.target.closest('[data-cover-effect]');
     const effect = control?.dataset.coverEffect;
     let target;
-    if (effect === 'portrait') {
+    if (effect === 'demo') {
+      target = { portrait: { x: 632, y: 252 }, chain: { track: tracks[2], offset: 169 } };
+    } else if (effect === 'portrait') {
       target = { portrait: { x: 632, y: 252 } };
     } else if (effect === 'chain') {
       target = { chain: { track: tracks[0], offset: 190 } };
@@ -280,7 +303,10 @@
       const point = coverPoint(event);
       const touch = event.pointerType === 'touch' || noHover.matches;
       target = targetAt(point, touch);
-      if (touch) target = { ...target, portrait: point };
+      if (touch) {
+        const central = Math.hypot(point.x - 481, point.y - 303) < 37;
+        target = { ...target, portrait: central ? { x: 536, y: point.y } : point };
+      }
     }
 
     if (target?.portrait) activatePortrait(target.portrait);
@@ -302,5 +328,6 @@
   new ResizeObserver(resize).observe(cover);
   cover.querySelector('[data-cover-effect="chain"]').hidden = false;
   portraitButton.hidden = sceneUnavailable || reduceMotion.matches;
+  if (touchHint) touchHint.hidden = false;
   resize();
 })();
