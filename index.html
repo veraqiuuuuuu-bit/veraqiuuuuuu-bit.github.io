@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132e60">
+  <meta name="description" content="邱嘉薇的作品集，2022–2026。">
+  <title>邱嘉薇的作品集</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="page-interactions.css">
+  <script src="portfolio-webgl.js" defer></script>
+  <script src="portfolio-eyes.js" defer></script>
+  <script src="portfolio-sound-clips.js" defer></script>
+  <script src="portfolio-sound.js" defer></script>
+  <script src="cover-depth-textures.js" defer></script>
+  <script src="cover-dynamics.js" defer></script>
+  <script src="cover-head.js" defer></script>
+  <script src="cover-motion.js" defer></script>
+  <script src="page-interaction-textures.js" defer></script>
+  <script src="page-gaze.js" defer></script>
+  <script src="page-interactions.js" defer></script>
+</head>
+<body>
+  <header class="pdf-page" id="cover" aria-label="邱嘉薇的作品集">
+    <h1 class="sr-only">邱嘉薇的作品集</h1>
+    <img src="pages/01.jpg" srcset="pages/01-1280.webp 1280w, pages/01.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      fetchpriority="high" decoding="async" alt="Portfolio，邱嘉薇的作品集，2022–2026。蓝色背景、银色辫发角色与链条，左下角是电话和邮箱，右下角是微信二维码。">
+    <div class="cover-depth-scene" aria-hidden="true">
+      <img src="pages/cover-background.webp" width="1920" height="1080" alt="" decoding="async">
+      <canvas class="cover-head-model"></canvas>
+      <img src="pages/cover-foreground.webp" width="1920" height="1080" alt="" decoding="async">
+    </div>
+    <canvas class="cover-chain-motion" aria-hidden="true"></canvas>
+    <button class="cover-effect-button portrait-effect-button" type="button" data-cover-effect="portrait" aria-label="触发人物转头与注视" hidden></button>
+    <button class="cover-effect-button chain-effect-button" type="button" data-cover-effect="chain" aria-label="触发链条晃动和光效" hidden></button>
+    <a class="hotspot cover-work" href="#contents" aria-label="WORK，作品目录"></a>
+    <a class="hotspot cover-phone" href="tel:13761132969" aria-label="电话联系"></a>
+    <a class="hotspot cover-email" href="mailto:1183710153@qq.com" aria-label="邮件联系"></a>
+  </header>
+  <main>
+  <section class="pdf-page" id="about" aria-label="About me">
+    <img src="pages/02.jpg" srcset="pages/02-1280.webp 1280w, pages/02.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="邱嘉薇 Vera 的个人信息和工作经历。2023.08–2026.07，拼多多 TEMU 市场部用户增长视觉设计师。2022.07–2023.07，深圳市骏飞实业有限公司上海设计部视觉设计师。">
+  </section>
+
+  <section class="pdf-page" id="contents" aria-label="Contents">
+    <img src="pages/03.jpg" srcset="pages/03-1280.webp 1280w, pages/03.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="作品目录。蓝色眼妆特写下方是四张作品分类文件夹。">
+    <nav class="contents-links" aria-label="作品目录">
+      <a class="hotspot contents-marketing" href="#marketing" data-folder="marketing" aria-label="01 海外营销视觉"></a>
+      <a class="hotspot contents-character" href="#character" data-folder="character" aria-label="02 IP形象与主视觉设计"></a>
+      <a class="hotspot contents-brand" href="#brand" data-folder="brand" aria-label="03 品牌视觉与衍生品设计"></a>
+      <a class="hotspot contents-illustration" href="#illustration" data-folder="illustration" aria-label="04 手绘插画创作"></a>
+      <a class="hotspot contents-down" href="#marketing" aria-label="浏览第一项作品"></a>
+    </nav>
+  </section>
+
+  <section class="pdf-page" id="marketing" aria-label="海外营销视觉">
+    <img src="pages/04.jpg" srcset="pages/04-1280.webp 1280w, pages/04.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="海外营销视觉。橙色背景下的街头服饰模特群像。">
+  </section>
+
+  <section class="pdf-page" id="marketing-halloween" aria-label="万圣节专题">
+    <img src="pages/05.jpg" srcset="pages/05-1280.webp 1280w, pages/05.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="TEMU 万圣节女装大促专题的设计过程和活动页面。">
+  </section>
+
+  <section class="pdf-page" id="marketing-halloween-gallery" aria-label="万圣节专题素材">
+    <img src="pages/06.jpg" srcset="pages/06-1280.webp 1280w, pages/06.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="TEMU 万圣节女装活动在手机上的呈现与活动海报。">
+  </section>
+
+  <section class="pdf-page" id="marketing-social" aria-label="信息流广告">
+    <img src="pages/07.jpg" srcset="pages/07-1280.webp 1280w, pages/07.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="海外服饰信息流广告主图与本地化设计。">
+  </section>
+
+  <section class="pdf-page" id="marketing-localization" aria-label="信息流广告本地化">
+    <img src="pages/08.jpg" srcset="pages/08-1280.webp 1280w, pages/08.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="不同语言和市场的广告主图。">
+  </section>
+
+  <section class="pdf-page" id="marketing-banners" aria-label="站内 Banner">
+    <img src="pages/09.jpg" srcset="pages/09-1280.webp 1280w, pages/09.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="女装、美妆等分类的站内营销 Banner。">
+  </section>
+
+  <section class="pdf-page" id="marketing-growth" aria-label="用户增长">
+    <img src="pages/10.jpg" srcset="pages/10-1280.webp 1280w, pages/10.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="优惠券、赠品和促销活动的海外广告设计。">
+  </section>
+
+  <section class="pdf-page" id="character" aria-label="IP形象与主视觉设计">
+    <img src="pages/11-01.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="励步。在励步，与世界同步。彩色角色、主视觉以及应用展示。">
+    <img src="pages/11-02.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/11-03.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/11-04.webp" width="1920" height="1694"
+      loading="lazy" decoding="async" alt="">
+  </section>
+
+  <section class="pdf-page" id="character-ctrip" aria-label="携程旅行">
+    <img src="pages/12-01.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="携程旅行，让计划更从容。携程 IP、旅行场景主视觉与应用展示。">
+    <img src="pages/12-02.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/12-03.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/12-04.webp" width="1920" height="1466"
+      loading="lazy" decoding="async" alt="">
+  </section>
+
+  <section class="pdf-page" id="brand" aria-label="品牌视觉与衍生品设计">
+    <img src="pages/13-01.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="Golden Hour 品牌视觉。日出标志、品牌色彩、活动与衍生品设计。">
+    <img src="pages/13-02.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/13-03.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/13-04.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/13-05.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/13-06.webp" width="1920" height="2010"
+      loading="lazy" decoding="async" alt="">
+  </section>
+
+  <section class="pdf-page" id="brand-come-play" aria-label="陪我玩 Come Play">
+    <img src="pages/14-01.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="陪我玩 Come Play。活动品牌、角色造型、设计延展与衍生品。">
+    <img src="pages/14-02.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/14-03.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/14-04.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/14-05.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/14-06.webp" width="1920" height="2010"
+      loading="lazy" decoding="async" alt="">
+  </section>
+
+  <section class="pdf-page" id="illustration" aria-label="手绘插画创作">
+    <img src="pages/15-01.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="Compartés 巧克力品牌手绘插画。插画系列及包装和周边设计。">
+    <img src="pages/15-02.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/15-03.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/15-04.webp" width="1920" height="2048"
+      loading="lazy" decoding="async" alt="">
+    <img src="pages/15-05.webp" width="1920" height="146"
+      loading="lazy" decoding="async" alt="">
+  </section>
+
+  <section class="pdf-page" id="thanks" aria-label="Thank you">
+    <img src="pages/16.jpg" srcset="pages/16-1280.webp 1280w, pages/16.jpg 4000w"
+      sizes="(max-width: 1920px) 100vw, 1920px" width="4000" height="2250"
+      loading="lazy" decoding="async" alt="Thank you。AI时代危险的不是不会用工具的人，而是一直在追工具的人。找到你真正想解决的问题，然后用AI去解决它。这才是正确答案。">
+  </section>
+  </main>
+  <button type="button" id="sound-toggle" class="sound-toggle" aria-label="互动音效" aria-pressed="false" title="开启互动音效" hidden>
+    <span class="sound-toggle-dot" aria-hidden="true"></span>
+    <span class="sound-toggle-label" aria-hidden="true">音效 关</span>
+  </button>
+</body>
+</html>
